@@ -1,24 +1,52 @@
-import logo from './logo.svg';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import './App.css';
+import Register from './Components/Register';
+import Login from './Components/Login';
+import axios from 'axios';
+import { BASE_URL } from './congi';
+import { useContext, useEffect } from 'react';
+import { LoginContext } from './Components/ContextProvider/Context';
+import Dashboard from './Components/Dashboard';
+import ProtectedRoute from './Components/utills/ProtectedRoute';
 
 function App() {
+  let token = localStorage.getItem("usersdatatoken");
+  const { logindata, setLoginData } = useContext(LoginContext);
+
+  const loggedInUser = async () => {
+    try {
+      const res = await axios.get(`${BASE_URL}/validuser`, {
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${token}`
+        }
+      });
+      setLoginData(res.data.user);
+    } catch (error) {
+      console.log(error);
+    }
+  }
+
+  useEffect(() => {
+    if (token) {
+      loggedInUser();
+    }
+  }, [token]);
+
   return (
-    <div className="App">
-      <header className="App-header">
-        <img src={logo} className="App-logo" alt="logo" />
-        <p>
-          Edit <code>src/App.js</code> and save to reload.
-        </p>
-        <a
-          className="App-link"
-          href="https://reactjs.org"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Learn React
-        </a>
-      </header>
-    </div>
+    <>
+      <Routes>
+        <Route path="/" element={
+          <ProtectedRoute>
+            <Dashboard />
+          </ProtectedRoute>
+        } />
+        {!logindata && <Route path="/login" element={<Login />} />}
+        {!logindata && <Route path="/register" element={<Register />} />}
+
+        <Route path="*" element={<Navigate to={logindata ? "/" : "/login"} />} />
+      </Routes>
+    </>
   );
 }
 
